@@ -19,6 +19,18 @@ export async function addAccount(account: Account): Promise<Account[]> {
   return accounts;
 }
 
+export async function updateAccount(
+  id: string,
+  updates: Pick<Account, "issuer" | "label">
+): Promise<Account[]> {
+  const accounts = await loadAccounts();
+  const index = accounts.findIndex((a) => a.id === id);
+  if (index === -1) throw new Error("Account not found.");
+  accounts[index] = { ...accounts[index], ...updates };
+  await saveAccounts(accounts);
+  return accounts;
+}
+
 export async function deleteAccount(id: string): Promise<Account[]> {
   const accounts = await loadAccounts();
   const filtered = accounts.filter((a) => a.id !== id);

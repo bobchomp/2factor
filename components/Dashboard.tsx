@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Account } from "@/lib/types";
 import AddAccountModal from "./AddAccountModal";
 import CodeCard from "./CodeCard";
+import EditAccountModal from "./EditAccountModal";
 import FaceIdSettings from "./FaceIdSettings";
 
 type AddPayload = {
@@ -28,6 +29,7 @@ export default function Dashboard() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [secondsUntilLock, setSecondsUntilLock] = useState(
     INACTIVITY_LOCK_MS / 1000
   );
@@ -52,6 +54,24 @@ export default function Dashboard() {
       if (!res.ok) return data.error || "Could not add account.";
       setAccounts(data.accounts);
       setShowAdd(false);
+      return null;
+    } catch {
+      return "Network error. Try again.";
+    }
+  }
+
+  async function handleSaveEdit(issuer: string, label: string): Promise<string | null> {
+    if (!editingAccount) return null;
+    try {
+      const res = await fetch(`/api/accounts/${editingAccount.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ issuer, label }),
+      });
+      const data = await res.json();
+      if (!res.ok) return data.error || "Could not save changes.";
+      setAccounts(data.accounts);
+      setEditingAccount(null);
       return null;
     } catch {
       return "Network error. Try again.";
@@ -158,6 +178,7 @@ export default function Dashboard() {
               <CodeCard
                 key={account.id}
                 account={account}
+                onEdit={setEditingAccount}
                 onDelete={handleDelete}
               />
             ))}
@@ -167,6 +188,13 @@ export default function Dashboard() {
 
       {showAdd && (
         <AddAccountModal onAdd={handleAdd} onClose={() => setShowAdd(false)} />
+      )}
+      {editingAccount && (
+        <EditAccountModal
+          account={editingAccount}
+          onSave={handleSaveEdit}
+          onClose={() => setEditingAccount(null)}
+        />
       )}
     </main>
   );
